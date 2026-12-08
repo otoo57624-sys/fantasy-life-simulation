@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { BookOpen, Crown, Flag as FlagIcon, Home, Map as MapIcon, Package, ScrollText, Settings, Sparkles, Swords, Trophy, User, Users, Briefcase, Heart, Library, Compass } from 'lucide-react';
-import type { Page } from './store';
+import { BookOpen, Crown, Flag as FlagIcon, Home, Map as MapIcon, Package, ScrollText, Settings, Sparkles, Swords, Trophy, User, Users, Briefcase, Heart, Library, Compass, Globe } from 'lucide-react';
+import { LANGS, t } from '../i18n';
+import { useStore, type Page } from './store';
 import type { Kingdom } from '../engine/types';
 
 export const NAV: { id: Page; label: string; icon: ReactNode }[] = [
@@ -24,7 +25,7 @@ export const Icons = { BookOpen, FlagIcon, Compass };
 export function Panel({ title, icon, children, dark = false, className = '', right }: { title?: ReactNode; icon?: ReactNode; children: ReactNode; dark?: boolean; className?: string; right?: ReactNode }) {
   return (
     <section className={`${dark ? 'panel-dark' : 'panel'} p-3 sm:p-4 anim-fade ${className}`}>
-      {title && <h3 className="panel-title">{icon}<span className="flex-1">{title}</span>{right}</h3>}
+      {title && <h3 className="panel-title">{icon}<span className="flex-1">{typeof title === 'string' ? t(title) : title}</span>{right}</h3>}
       {children}
     </section>
   );
@@ -36,7 +37,7 @@ export function Bar({ value, max = 100, color = '#d4a63c', small = false, label 
 export function Stat({ label, value, color, max = 100, hint }: { label: string; value: number; color?: string; max?: number; hint?: string }) {
   return (
     <div className="stat-row" title={hint}>
-      <span className="font-semibold capitalize">{label}</span>
+      <span className="font-semibold capitalize">{t(label)}</span>
       <Bar value={value} max={max} color={color} small label={label} />
       <span className="pixel text-right" style={{ fontSize: '0.7rem' }}>{Math.round(value)}</span>
     </div>
@@ -46,11 +47,11 @@ export function Chip({ children, kind = '' }: { children: ReactNode; kind?: '' |
   return <span className={`chip ${kind ? 'chip-' + kind : ''}`}>{children}</span>;
 }
 export function Tabs<T extends string>({ tabs, value, onChange, dark }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; dark?: boolean }) {
-  return <div className={`tabs ${dark ? 'dark-tabs' : ''}`} role="tablist">{tabs.map((t) => <button key={t.id} role="tab" aria-selected={value === t.id} className={`tab ${value === t.id ? 'active' : ''}`} onClick={() => onChange(t.id)}>{t.label}</button>)}</div>;
+  return <div className={`tabs ${dark ? 'dark-tabs' : ''}`} role="tablist">{tabs.map((tb) => <button key={tb.id} role="tab" aria-selected={value === tb.id} className={`tab ${value === tb.id ? 'active' : ''}`} onClick={() => onChange(tb.id)}>{t(tb.label)}</button>)}</div>;
 }
-export function Empty({ children }: { children: ReactNode }) { return <p className="muted italic py-3 text-center">{children}</p>; }
+export function Empty({ children }: { children: ReactNode }) { return <p className="muted italic py-3 text-center">{typeof children === 'string' ? t(children) : children}</p>; }
 export function PageHeader({ icon, title, sub }: { icon?: ReactNode; title: string; sub?: string }) {
-  return <div className="mb-3 anim-fade"><h1 className="text-2xl sm:text-3xl flex items-center gap-2 text-[var(--gold-light)]">{icon}{title}</h1>{sub && <p className="mt-1 italic text-[#9aa6d6]">{sub}</p>}</div>;
+  return <div className="mb-3 anim-fade"><h1 className="text-2xl sm:text-3xl flex items-center gap-2 text-[var(--gold-light)]">{icon}{t(title)}</h1>{sub && <p className="mt-1 italic text-[#9aa6d6]">{t(sub)}</p>}</div>;
 }
 export const FLAG_SYMBOLS = 8;
 export function FlagSvg({ k, size = 44 }: { k: Pick<Kingdom, 'flag'>; size?: number }) {
@@ -75,5 +76,18 @@ export function FlagSvg({ k, size = 44 }: { k: Pick<Kingdom, 'flag'>; size?: num
         {symbol === 7 && <path d="M12 22 L22 6 L32 22 L22 17z" />}
       </g>
     </svg>
+  );
+}
+
+/** Language picker (English / ไทย). Stored in settings.lang and applied game-wide. */
+export function LangSwitch({ className = '' }: { className?: string }) {
+  const { settings, setSettings } = useStore();
+  return (
+    <div className={`inline-flex items-center gap-1.5 ${className}`} role="group" aria-label={t('Language')}>
+      <Globe size={16} className="text-[var(--gold-light)]" />
+      {LANGS.map((l) => (
+        <button key={l.id} className={`btn btn-xs ${settings.lang === l.id ? '' : 'btn-ghost'}`} aria-pressed={settings.lang === l.id} onClick={() => setSettings({ ...settings, lang: l.id })}>{l.label}</button>
+      ))}
+    </div>
   );
 }

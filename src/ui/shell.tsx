@@ -7,6 +7,7 @@ import { eligibleSuccessors } from '../engine/summary';
 import type { EventCat, LifeStage } from '../engine/types';
 import { ageOf, fmtMoney, fullName, stageOf, yearLabel } from '../engine/util';
 import { careerTitle } from '../engine/career';
+import { t } from '../i18n';
 import { Chip, NAV, Panel } from './kit';
 import { Portrait } from './Portrait';
 import { useStore } from './store';
@@ -51,9 +52,9 @@ export function TimeControls({ compact = false }: { compact?: boolean }) {
   if (!game) return null;
   const locked = !!game.pending || !!game.deathSummary;
   return (
-    <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Advance time">
-      {!compact && <span className="pixel mr-1" style={{ fontSize: '0.65rem' }}><Hourglass size={12} className="inline mr-1" />Advance</span>}
-      {[1, 2, 5, 10].map((n) => <button key={n} className={`btn ${compact ? 'btn-xs' : 'btn-sm'}`} disabled={locked} onClick={() => advance(n)} title={locked ? 'Resolve the pending decision first' : `Advance ${n} year${n > 1 ? 's' : ''}`}>+{n}y</button>)}
+    <div className="flex items-center gap-1.5 flex-wrap" role="group" aria-label={t('Advance time')}>
+      {!compact && <span className="pixel mr-1" style={{ fontSize: '0.65rem' }}><Hourglass size={12} className="inline mr-1" />{t('Advance')}</span>}
+      {[1, 2, 5, 10].map((n) => <button key={n} className={`btn ${compact ? 'btn-xs' : 'btn-sm'}`} disabled={locked} onClick={() => advance(n)} title={locked ? t('Resolve the pending decision first') : t(n > 1 ? 'Advance {n} years' : 'Advance {n} year', { n })}>+{n}{t('y')}</button>)}
     </div>
   );
 }
@@ -67,14 +68,14 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 bg-[var(--navy-900)] border-b-4 border-[var(--gold-dark)]">
       <div className="flex items-center gap-2 px-2 sm:px-4 py-1.5">
-        <button className="logo text-[var(--gold-light)] text-base sm:text-xl hidden sm:block" onClick={() => setPage('overview')} aria-label="Etheria home">ETHERIA</button>
+        <button className="logo text-[var(--gold-light)] text-base sm:text-xl hidden sm:block" onClick={() => setPage('overview')} aria-label={t('Etheria home')}>ETHERIA</button>
         <div className="flex-1 min-w-0">
           <div className="font-bold text-[var(--parch-100)] truncate leading-tight" style={{ fontFamily: 'var(--font-display)' }}>{fullName(p)}</div>
-          <div className="pixel text-[var(--gold-light)] truncate" style={{ fontSize: '0.6rem' }}>{yearLabel(game.year)} · Age {age} · {stageOf(p, game.year)}</div>
+          <div className="pixel text-[var(--gold-light)] truncate" style={{ fontSize: '0.6rem' }}>{yearLabel(game.year)} · {t('Age {n}', { n: age })} · {t(stageOf(p, game.year))}</div>
         </div>
         <TimeControls compact />
-        <button className="btn btn-ghost btn-xs" onClick={() => void saveNow()} title="Save game" aria-label="Save game"><Save size={14} /></button>
-        <button className="btn btn-ghost btn-xs hidden sm:inline-flex" onClick={closeGame} title="Return to title">Menu</button>
+        <button className="btn btn-ghost btn-xs" onClick={() => void saveNow()} title={t('Save game')} aria-label={t('Save game')}><Save size={14} /></button>
+        <button className="btn btn-ghost btn-xs hidden sm:inline-flex" onClick={closeGame} title={t('Return to title')}>{t('Menu')}</button>
       </div>
     </header>
   );
@@ -85,14 +86,14 @@ export function Sidebar() {
   const p = game ? game.people[game.playerId] : null;
   return (
     <aside className="hidden lg:flex flex-col w-56 shrink-0 bg-[var(--navy-900)] border-r-4 border-[#05070f] sticky top-[52px] self-start h-[calc(100vh-52px)] overflow-y-auto py-2">
-      {NAV.map((n) => <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} aria-current={page === n.id ? 'page' : undefined}>{n.icon}{n.label}</button>)}
-      {game && p && <div className="mt-auto p-3 pixel text-[#7f8bc0]" style={{ fontSize: '0.58rem' }}>Gen {game.dynasty.generations} · {game.dynasty.name} · seed {game.seed}</div>}
+      {NAV.map((n) => <button key={n.id} className={`nav-item ${page === n.id ? 'active' : ''}`} onClick={() => setPage(n.id)} aria-current={page === n.id ? 'page' : undefined}>{n.icon}{t(n.label)}</button>)}
+      {game && p && <div className="mt-auto p-3 pixel text-[#7f8bc0]" style={{ fontSize: '0.58rem' }}>{t('Gen {gen} · {dynasty} · seed {seed}', { gen: game.dynasty.generations, dynasty: game.dynasty.name, seed: game.seed })}</div>}
     </aside>
   );
 }
 export function BottomNav() {
   const { page, setPage } = useStore();
-  return <nav className="bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-40" aria-label="Main navigation">{NAV.map((n) => <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => setPage(n.id)}>{n.icon}<span>{n.label.split(' ').pop()}</span></button>)}</nav>;
+  return <nav className="bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-40" aria-label={t('Main navigation')}>{NAV.map((n) => <button key={n.id} className={page === n.id ? 'active' : ''} onClick={() => setPage(n.id)}>{n.icon}<span>{t(n.label.split(' ').pop() ?? n.label)}</span></button>)}</nav>;
 }
 
 // --------------------------------------------------------------- toasts
@@ -134,11 +135,11 @@ export function EventModal() {
         <div className="event-card panel pframe">
           <EventArt cat={r.cat} seed={game.year} />
           <div className="p-4 sm:p-6">
-            <div className="flex flex-wrap items-center gap-2 mb-2"><Chip kind="gold">Outcome</Chip><Chip>{r.cat}</Chip></div>
+            <div className="flex flex-wrap items-center gap-2 mb-2"><Chip kind="gold">{t('Outcome')}</Chip><Chip>{t(r.cat)}</Chip></div>
             <h2 className="text-xl sm:text-2xl mb-2">{r.title}</h2>
             <p className="text-lg leading-relaxed mb-3">{r.text}</p>
             {r.deltas.length > 0 && <div className="flex flex-wrap gap-1.5 mb-4">{r.deltas.map((d, i) => <Chip key={i} kind={/^[+]/.test(d) || /Gained|Rare|learn|Discover|Title|New occ/i.test(d) ? 'green' : /^[-−]/.test(d) || /Fatal/.test(d) ? 'red' : ''}>{d}</Chip>)}</div>}
-            <button className="btn w-full" autoFocus onClick={dismissResult}>Continue <ArrowRight size={16} /></button>
+            <button className="btn w-full" autoFocus onClick={dismissResult}>{t('Continue')} <ArrowRight size={16} /></button>
           </div>
         </div>
       </div>
@@ -153,7 +154,7 @@ export function EventModal() {
       <div className="event-card panel pframe">
         <EventArt cat={e.cat} seed={e.tplId.length * 3 + game.year} />
         <div className="p-4 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2 mb-2"><Chip kind="gold">{e.cat}</Chip><Chip>{yearLabel(game.year)}</Chip><Chip>Age {ageOf(p, game.year)}</Chip></div>
+          <div className="flex flex-wrap items-center gap-2 mb-2"><Chip kind="gold">{t(e.cat)}</Chip><Chip>{yearLabel(game.year)}</Chip><Chip>{t('Age {n}', { n: ageOf(p, game.year) })}</Chip></div>
           <h2 className="text-xl sm:text-2xl mb-2">{e.title}</h2>
           {npc && <div className="flex items-center gap-2 mb-2"><Portrait person={npc} year={game.year} size={44} /><span className="muted">{fullName(npc)} — {RACE_DEFS[npc.race].name}, {CAREERS[npc.careerId].name}</span></div>}
           <p className="text-lg sm:text-xl leading-relaxed mb-4">{e.text}</p>
@@ -161,11 +162,11 @@ export function EventModal() {
             {e.choices.map((c, i) => (
               <button key={i} className="choice-btn" disabled={!!c.disabled} onClick={() => choose(i)}>
                 <span>{c.label}{c.disabled && <small className="block muted font-normal">{c.disabled}</small>}</span>
-                {c.chance !== null && c.chance !== undefined && !c.disabled && <Chip kind={c.chance > 0.65 ? 'green' : c.chance > 0.4 ? 'gold' : 'red'}>{c.chance > 0.85 ? 'Very likely' : c.chance > 0.65 ? 'Likely' : c.chance > 0.4 ? 'Uncertain' : c.chance > 0.2 ? 'Risky' : 'Long odds'}</Chip>}
+                {c.chance !== null && c.chance !== undefined && !c.disabled && <Chip kind={c.chance > 0.65 ? 'green' : c.chance > 0.4 ? 'gold' : 'red'}>{t(c.chance > 0.85 ? 'Very likely' : c.chance > 0.65 ? 'Likely' : c.chance > 0.4 ? 'Uncertain' : c.chance > 0.2 ? 'Risky' : 'Long odds')}</Chip>}
               </button>
             ))}
           </div>
-          <button className="btn btn-ghost btn-sm mt-4" onClick={() => setEventOpen(false)}>Look around first</button>
+          <button className="btn btn-ghost btn-sm mt-4" onClick={() => setEventOpen(false)}>{t('Look around first')}</button>
         </div>
       </div>
     </div>
@@ -174,7 +175,7 @@ export function EventModal() {
 export function PendingBanner() {
   const { game, eventOpen, setEventOpen } = useStore();
   if (!game?.pending || eventOpen) return null;
-  return <div className="panel-dark glow-pulse p-3 mb-3 flex items-center gap-3 flex-wrap"><Hourglass className="text-[var(--gold-light)]" /><span className="flex-1">A decision awaits: <b>{game.pending.title}</b>. Time is paused until you choose.</span><button className="btn btn-sm" onClick={() => setEventOpen(true)}>Open</button></div>;
+  return <div className="panel-dark glow-pulse p-3 mb-3 flex items-center gap-3 flex-wrap"><Hourglass className="text-[var(--gold-light)]" /><span className="flex-1">{t('A decision awaits:')} <b>{game.pending.title}</b>. {t('Time is paused until you choose.')}</span><button className="btn btn-sm" onClick={() => setEventOpen(true)}>{t('Open')}</button></div>;
 }
 
 // --------------------------------------------------------------- death / succession
@@ -185,29 +186,29 @@ export function DeathModal() {
   const succ = eligibleSuccessors(game);
   const p = game.people[s.personId];
   return (
-    <div className="overlay" role="dialog" aria-modal="true" aria-label="A life ends">
+    <div className="overlay" role="dialog" aria-modal="true" aria-label={t('A life ends')}>
       <div className="event-card panel pframe" style={{ width: 'min(860px, 100%)' }}>
         <div className="event-art" style={{ background: 'linear-gradient(180deg,#2a2a4a,#0b1024)', height: 130 }}>
-          <div className="flex items-center gap-4 relative">{p && <Portrait person={p} year={game.year} size={96} />}<div className="text-[#e8e0f8]"><Skull size={30} className="mb-1" /><div className="pixel" style={{ fontSize: '0.7rem' }}>A life has ended</div></div></div>
+          <div className="flex items-center gap-4 relative">{p && <Portrait person={p} year={game.year} size={96} />}<div className="text-[#e8e0f8]"><Skull size={30} className="mb-1" /><div className="pixel" style={{ fontSize: '0.7rem' }}>{t('A life has ended')}</div></div></div>
         </div>
         <div className="p-4 sm:p-6">
           <h2 className="text-2xl sm:text-3xl mb-1">{s.name}</h2>
-          <p className="muted mb-2">{RACE_DEFS[s.race].name} · {yearLabel(s.birthYear)} – {yearLabel(s.deathYear)} · aged {s.age} · died of {s.cause}</p>
+          <p className="muted mb-2">{RACE_DEFS[s.race].name} · {yearLabel(s.birthYear)} – {yearLabel(s.deathYear)} · {t('aged {n}', { n: s.age })} · {t('died of {cause}', { cause: s.cause })}</p>
           <div className="panel-dark p-3 mb-3"><h3 className="text-xl text-[var(--gold-light)] mb-1 shimmer-text">{s.ending}</h3><p className="lore">{s.endingText}</p></div>
           <div className="grid sm:grid-cols-2 gap-3 mb-3">
-            <div><h4 className="panel-title">Life</h4><ul className="text-[0.95rem] space-y-0.5"><li>Peak: <b>{s.peakTitle}</b></li><li>Last occupation: {s.careerTitle}</li><li>Kingdom: {s.kingdom}</li><li>Fame: {s.fame} · Wealth: {fmtMoney(s.wealth)}</li>{s.spouse.length > 0 && <li>Spouse: {s.spouse.join(', ')}</li>}</ul></div>
-            <div><h4 className="panel-title">Descendants</h4>{s.children.length ? <ul className="text-[0.95rem] space-y-0.5">{s.children.slice(0, 8).map((c) => <li key={c}>{c}</li>)}</ul> : <p className="muted">No children.</p>}</div>
-            {s.feats.length > 0 && <div><h4 className="panel-title">Feats</h4><ul className="text-[0.95rem] space-y-0.5">{s.feats.slice(-8).map((c, i) => <li key={i}>⚔ {c}</li>)}</ul></div>}
-            {s.contributions.length > 0 && <div><h4 className="panel-title">Mark on History</h4><ul className="text-[0.9rem] space-y-0.5">{s.contributions.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
+            <div><h4 className="panel-title">{t('Life')}</h4><ul className="text-[0.95rem] space-y-0.5"><li>{t('Peak:')} <b>{s.peakTitle}</b></li><li>{t('Last occupation:')} {s.careerTitle}</li><li>{t('Kingdom:')} {s.kingdom}</li><li>{t('Fame:')} {s.fame} · {t('Wealth:')} {fmtMoney(s.wealth)}</li>{s.spouse.length > 0 && <li>{t('Spouse:')} {s.spouse.join(', ')}</li>}</ul></div>
+            <div><h4 className="panel-title">{t('Descendants')}</h4>{s.children.length ? <ul className="text-[0.95rem] space-y-0.5">{s.children.slice(0, 8).map((c) => <li key={c}>{c}</li>)}</ul> : <p className="muted">{t('No children.')}</p>}</div>
+            {s.feats.length > 0 && <div><h4 className="panel-title">{t('Feats')}</h4><ul className="text-[0.95rem] space-y-0.5">{s.feats.slice(-8).map((c, i) => <li key={i}>⚔ {c}</li>)}</ul></div>}
+            {s.contributions.length > 0 && <div><h4 className="panel-title">{t('Mark on History')}</h4><ul className="text-[0.9rem] space-y-0.5">{s.contributions.map((c, i) => <li key={i}>{c}</li>)}</ul></div>}
           </div>
-          <h3 className="text-lg mb-2 flex items-center gap-2"><Castle size={18} /> The story continues…</h3>
+          <h3 className="text-lg mb-2 flex items-center gap-2"><Castle size={18} /> {t('The story continues…')}</h3>
           {succ.length > 0 ? <div className="grid sm:grid-cols-2 gap-2.5 mb-3">{succ.slice(0, 8).map(({ person, label }) => (
             <button key={person.id} className="choice-btn" onClick={() => pickHeir(person.id)}>
-              <span className="flex items-center gap-2"><Portrait person={person} year={game.year} size={48} /><span><b>{fullName(person)}</b><small className="block muted font-normal">{label} · age {ageOf(person, game.year)} · {RACE_DEFS[person.race].name}{person.school ? ' · mage' : ''}{person.royalOf !== undefined && game.world.kingdoms[person.royalOf]?.rulerId === person.id ? ' · RULER' : ''}</small></span></span>
+              <span className="flex items-center gap-2"><Portrait person={person} year={game.year} size={48} /><span><b>{fullName(person)}</b><small className="block muted font-normal">{label} · {t('age {n}', { n: ageOf(person, game.year) })} · {RACE_DEFS[person.race].name}{person.school ? t(' · mage') : ''}{person.royalOf !== undefined && game.world.kingdoms[person.royalOf]?.rulerId === person.id ? t(' · RULER') : ''}</small></span></span>
               <ArrowRight size={16} />
-            </button>))}</div> : <p className="muted mb-3">No living kin remain to carry your name.</p>}
-          <div className="flex flex-wrap gap-2"><button className="btn btn-parch" onClick={newBloodline}><Sparkles size={16} /> Begin a new bloodline in this world</button><button className="btn btn-ghost" onClick={closeGame}>Return to title</button></div>
-          <p className="muted text-sm mt-2">The world does not reset: kingdoms, wars and history continue exactly as they were. Heirs inherit wealth, property, heirlooms, and a share of your reputation.</p>
+            </button>))}</div> : <p className="muted mb-3">{t('No living kin remain to carry your name.')}</p>}
+          <div className="flex flex-wrap gap-2"><button className="btn btn-parch" onClick={newBloodline}><Sparkles size={16} /> {t('Begin a new bloodline in this world')}</button><button className="btn btn-ghost" onClick={closeGame}>{t('Return to title')}</button></div>
+          <p className="muted text-sm mt-2">{t('The world does not reset: kingdoms, wars and history continue exactly as they were. Heirs inherit wealth, property, heirlooms, and a share of your reputation.')}</p>
         </div>
       </div>
     </div>
@@ -221,3 +222,5 @@ export function CharacterStrip() {
   return <Chip kind="gold">{careerTitle(p)}</Chip>;
 }
 export { Panel };
+
+

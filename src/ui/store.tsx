@@ -10,11 +10,12 @@ import { continueAs, startNewBloodline } from '../engine/summary';
 import type { ActionResult } from '../engine/actions';
 import type { GameState } from '../engine/types';
 import { me } from '../engine/util';
+import { isLang, setLang, syncDom, t, type Lang } from '../i18n';
 
 export type Page = 'overview' | 'character' | 'family' | 'relationships' | 'career' | 'magic' | 'inventory' | 'map' | 'adventure' | 'kingdoms' | 'history' | 'achievements' | 'codex' | 'settings';
-export interface Settings { audio: AudioSettings; autosave: boolean; textScale: number; reduceMotion: boolean }
+export interface Settings { audio: AudioSettings; autosave: boolean; textScale: number; reduceMotion: boolean; lang: Lang }
 export interface Toast { id: number; text: string; kind: 'good' | 'bad' | 'gold' | 'info' }
-const DEFAULT_SETTINGS: Settings = { audio: DEFAULT_AUDIO, autosave: true, textScale: 1, reduceMotion: false };
+const DEFAULT_SETTINGS: Settings = { audio: DEFAULT_AUDIO, autosave: true, textScale: 1, reduceMotion: false, lang: 'en' };
 
 interface Store {
   game: GameState | null; page: Page; setPage: (p: Page) => void; settings: Settings; setSettings: (s: Settings) => void;
@@ -27,7 +28,7 @@ const Ctx = createContext<Store | null>(null);
 export const useStore = (): Store => { const s = useContext(Ctx); if (!s) throw new Error('Store missing'); return s; };
 
 function loadSettings(): Settings {
-  try { const raw = localStorage.getItem('etheria-settings'); if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), audio: { ...DEFAULT_AUDIO, ...(JSON.parse(raw).audio ?? {}) } }; } catch { /* ignore */ }
+  try { const raw = localStorage.getItem('etheria-settings'); if (raw) { const j = JSON.parse(raw); return { ...DEFAULT_SETTINGS, ...j, lang: isLang(j.lang) ? j.lang : 'en', audio: { ...DEFAULT_AUDIO, ...(j.audio ?? {}) } }; } } catch { /* ignore */ }
   return DEFAULT_SETTINGS;
 }
 
@@ -36,6 +37,7 @@ export function StoreProvider({ children, initialGame }: { children: ReactNode; 
   const ref = useRef<GameState | null>(initialGame ?? null);
   const [page, setPageState] = useState<Page>('overview');
   const [settings, setSettingsState] = useState<Settings>(loadSettings);
+  setLang(settings.lang); // must run during render so every child below translates with the current language
   const [saves, setSaves] = useState<SaveMeta[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [saveStatus, setSaveStatus] = useState('');
@@ -59,13 +61,14 @@ export function StoreProvider({ children, initialGame }: { children: ReactNode; 
     audio.configure(settings.audio);
     document.documentElement.style.setProperty('--text-scale', String(settings.textScale));
     document.body.classList.toggle('reduce-motion', settings.reduceMotion);
+    syncDom(settings.lang);
   }, [settings]);
 
   // autosave (debounced)
   useEffect(() => {
     if (!game || !settings.autosave) return;
     const t = window.setTimeout(() => {
-      writeSave(game, true).then(() => setSaveStatus(`Autosaved ${new Date().toLocaleTimeString()}`)).catch((e: Error) => setSaveStatus(`Autosave failed: ${e.message}`));
+      writeSave(game, true).then(() => setSaveStatus(t('Autosaved {time}', { time: new Date().toLocaleTimeString() }))).catch((e: Error) => setSaveStatus(t('Autosave failed: {msg}', { msg: e.message })));
     }, 900);
     return () => window.clearTimeout(t);
   }, [game, settings.autosave]);
@@ -75,7 +78,7 @@ export function StoreProvider({ children, initialGame }: { children: ReactNode; 
     const g = structuredClone(ref.current);
     const r = new RNG(g.rng);
     let out: T;
-    try { out = fn(g, r); } catch (e) { console.error(e); notify(`Something went wrong: ${(e as Error).message}`, 'bad'); return undefined; }
+    try { out = fn(g, r); } catch (e) { console.error(e); notify(t('Something went wrong: {msg}', { msg: (e as Error).message }), 'bad'); return undefined; }
     g.rng = r.s;
     const wasAlive = !ref.current.deathSummary;
     if (!g.deathSummary && !g.pending) { const rr = new RNG(g.rng); checkFatal(g, rr); g.rng = rr.s; }
@@ -89,8 +92,8 @@ export function StoreProvider({ children, initialGame }: { children: ReactNode; 
     game, page, setPage: (p) => { audio.sfx('page'); setPageState(p); window.scrollTo({ top: 0 }); }, settings, setSettings: setSettingsState, saves, refreshSaves, toasts, notify, saveStatus, eventOpen, setEventOpen,
     startNew: (o) => { audio.sfx('page'); const g = newGame(o); setPageState('overview'); setEventOpen(true); commit(g); void writeSave(g, true).then(refreshSaves).catch(() => undefined); },
     adopt: (g) => { audio.sfx('page'); setPageState('overview'); setEventOpen(true); commit(g); void writeSave(g, true).then(refreshSaves).catch(() => undefined); },
-    load: async (id) => { try { const g = await loadSave(id); setPageState('overview'); setEventOpen(true); commit(g); notify(`Loaded ${g.name}`, 'good'); } catch (e) { notify((e as Error).message, 'bad'); } },
-    importText: (t) => { try { const g = parseImport(t); setPageState('overview'); commit(g); void writeSave(g, false).then(refreshSaves); notify('Save imported.', 'good'); } catch (e) { notify((e as Error).message, 'bad'); } },
+    load: async (id) => { try { const g = await loadSave(id); setPageState('overview'); setEventOpen(true); commit(g); notify(t('Loaded {name}', { name: g.name }), 'good'); } catch (e) { notify((e as Error).message, 'bad'); } },
+    importText: (t) => { try { const g = parseImport(t); setPageState('overview'); commit(g); void writeSave(g, false).then(refreshSaves); notify(t('Save imported.'), 'good'); } catch (e) { notify((e as Error).message, 'bad'); } },
     closeGame: () => { commit(null); void refreshSaves(); },
     advance: (n) => {
       mutate((g) => {
@@ -117,9 +120,9 @@ export function StoreProvider({ children, initialGame }: { children: ReactNode; 
     dismissResult: () => { mutate((g) => { g.result = null; }); },
     pickHeir: (id) => { mutate((g, r) => { continueAs(g, r, id); }); setPageState('overview'); },
     newBloodline: () => { mutate((g, r) => { startNewBloodline(g, r, (gg, rr) => spawnPlayer(gg, rr)); }); setPageState('overview'); },
-    saveNow: async () => { if (!ref.current) return; try { await writeSave(ref.current, false); setSaveStatus(`Saved ${new Date().toLocaleTimeString()}`); notify('Game saved.', 'good'); await refreshSaves(); } catch (e) { notify(`Save failed: ${(e as Error).message}`, 'bad'); } },
-    saveCopy: async () => { if (!ref.current) return; try { const g = structuredClone(ref.current); g.slotId = `slot-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`; g.name = `${g.name} (copy)`; await writeSave(g, false); notify('Saved to a new slot.', 'good'); await refreshSaves(); } catch (e) { notify(`Save failed: ${(e as Error).message}`, 'bad'); } },
-    removeSave: async (id) => { try { await deleteSave(id); await refreshSaves(); notify('Save deleted.'); } catch (e) { notify((e as Error).message, 'bad'); } },
+    saveNow: async () => { if (!ref.current) return; try { await writeSave(ref.current, false); setSaveStatus(t('Saved {time}', { time: new Date().toLocaleTimeString() })); notify(t('Game saved.'), 'good'); await refreshSaves(); } catch (e) { notify(t('Save failed: {msg}', { msg: (e as Error).message }), 'bad'); } },
+    saveCopy: async () => { if (!ref.current) return; try { const g = structuredClone(ref.current); g.slotId = `slot-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`; g.name = `${g.name} (copy)`; await writeSave(g, false); notify(t('Saved to a new slot.'), 'good'); await refreshSaves(); } catch (e) { notify(t('Save failed: {msg}', { msg: (e as Error).message }), 'bad'); } },
+    removeSave: async (id) => { try { await deleteSave(id); await refreshSaves(); notify(t('Save deleted.')); } catch (e) { notify((e as Error).message, 'bad'); } },
     rename: async (id, name) => { try { await renameSave(id, name); if (ref.current && ref.current.slotId === id) { const g = structuredClone(ref.current); g.name = name; commit(g); } await refreshSaves(); } catch (e) { notify((e as Error).message, 'bad'); } },
     exportCurrent: () => exportSave(ref.current as GameState),
   }), [game, page, settings, saves, toasts, saveStatus, eventOpen, refreshSaves, notify, commit, mutate]);
@@ -133,3 +136,5 @@ export function useMe() {
   const p = me(game);
   return { g: game, p, life: p.life! };
 }
+
+
