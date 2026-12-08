@@ -8,6 +8,9 @@
 // ดังนั้นเพิ่มคำแปลทีละหน้าได้เรื่อยๆ โดยเกมไม่พัง
 // ---------------------------------------------------------------------------
 
+import { TH_PAGES } from './i18n.pages';
+import { TH_DATA } from './i18n.data';
+
 export type Lang = 'en' | 'th';
 export const LANGS: { id: Lang; label: string }[] = [
   { id: 'en', label: 'English' },
@@ -26,8 +29,9 @@ export function syncDom(l: Lang) {
   document.body.classList.toggle('lang-th', l === 'th');
 }
 
-export function t(key: string, vars?: Record<string, string | number>): string {
-  let s = current === 'th' ? (TH[key] ?? key) : key;
+export function t(key: string | null | undefined, vars?: Record<string, string | number>): string {
+  const k = key ?? '';
+  let s = current === 'th' ? (TH[k] ?? k) : k;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
   return s;
 }
@@ -140,3 +144,5 @@ const TH: Record<string, string> = {
   'No magical affinity — a mundane life, but not a lesser one.': 'ไม่มีพรสวรรค์ด้านเวท — ชีวิตธรรมดา แต่ไม่ได้ด้อยกว่าใคร',
   Talents: 'พรสวรรค์', 'Begin this life': 'เริ่มชีวิตนี้', 'Weaving the threads of fate…': 'กำลังถักทอเส้นด้ายแห่งโชคชะตา…',
 };
+
+Object.assign(TH, TH_DATA, TH_PAGES);
